@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WebGuard — Scan History</title>
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2332;
+    --border: #1e2d40;
+    --accent: #00d4aa;
+    --accent2: #0ea5e9;
+    --danger: #ef4444;
+    --warn: #f59e0b;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --font: 'JetBrains Mono', 'Courier New', monospace;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font); min-height: 100vh; }
+
+  nav {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .nav-logo { color: var(--accent); font-size: 16px; font-weight: 700; letter-spacing: 2px; }
+  .nav-right { display: flex; gap: 20px; align-items: center; }
+  .nav-right a { color: var(--muted); text-decoration: none; font-size: 12px; letter-spacing: 1px; transition: color .2s; }
+  .nav-right a:hover { color: var(--accent); }
+  .nav-user { color: var(--accent); font-size: 12px; }
+
+  main { max-width: 900px; margin: 0 auto; padding: 40px 20px; }
+
+  .page-title {
+    font-size: 20px;
+    color: var(--accent);
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+  }
+  .page-sub { color: var(--muted); font-size: 12px; margin-bottom: 32px; }
+
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+  }
+  .empty-state .icon { font-size: 48px; margin-bottom: 16px; }
+  .empty-state p { margin-bottom: 20px; }
+  .btn-link {
+    display: inline-block;
+    background: var(--accent);
+    color: #0a0e1a;
+    text-decoration: none;
+    padding: 12px 24px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+
+  .scan-table { width: 100%; border-collapse: collapse; }
+  .scan-table thead th {
+    text-align: left;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .scan-row {
+    border-bottom: 1px solid var(--border);
+    transition: background .15s;
+  }
+  .scan-row:hover { background: var(--surface2); }
+  .scan-row td { padding: 14px 16px; font-size: 13px; }
+  .scan-url { color: var(--text); max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .scan-date { color: var(--muted); font-size: 11px; }
+  .score-pill {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .score-high { background: rgba(0,212,170,.15); color: var(--accent); border: 1px solid var(--accent); }
+  .score-mid  { background: rgba(245,158,11,.15); color: var(--warn); border: 1px solid var(--warn); }
+  .score-low  { background: rgba(239,68,68,.15); color: var(--danger); border: 1px solid var(--danger); }
+  .view-link { color: var(--accent2); text-decoration: none; font-size: 11px; letter-spacing: 1px; }
+  .view-link:hover { text-decoration: underline; }
+
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+  }
+  .stat-num { font-size: 32px; font-weight: 700; color: var(--accent); }
+  .stat-label { font-size: 11px; color: var(--muted); letter-spacing: 1px; margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">🛡️ WEBGUARD</div>
+  <div class="nav-right">
+    <span class="nav-user">{{ username }}</span>
+    <a href="/">SCANNER</a>
+    <a href="/logout">LOGOUT</a>
+  </div>
+</nav>
+
+<main>
+  <div class="page-title">SCAN HISTORY</div>
+  <div class="page-sub">All vulnerability scans you've run</div>
+
+  {% if scans %}
+    {% set total = scans|length %}
+    {% set avg_score = (scans|sum(attribute='score') / total)|int %}
+    {% set critical_count = scans|selectattr('score', 'lt', 40)|list|length %}
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-num">{{ total }}</div>
+        <div class="stat-label">TOTAL SCANS</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">{{ avg_score }}</div>
+        <div class="stat-label">AVG SCORE</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" style="color:var(--danger)">{{ critical_count }}</div>
+        <div class="stat-label">HIGH RISK TARGETS</div>
+      </div>
+    </div>
+
+    <table class="scan-table">
+      <thead>
+        <tr>
+          <th>TARGET URL</th>
+          <th>SCORE</th>
+          <th>DATE</th>
+          <th>DETAILS</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for scan in scans %}
+        <tr class="scan-row">
+          <td class="scan-url" title="{{ scan['target_url'] }}">{{ scan['target_url'] }}</td>
+          <td>
+            <span class="score-pill {% if scan['score'] >= 70 %}score-high{% elif scan['score'] >= 40 %}score-mid{% else %}score-low{% endif %}">
+              {{ scan['score'] }}/100
+            </span>
+          </td>
+          <td class="scan-date">{{ scan['created_at'][:16].replace('T', ' ') }}</td>
+          <td><a class="view-link" href="/scan/{{ scan['id'] }}">VIEW →</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <div class="empty-state">
+      <div class="icon">📭</div>
+      <p>No scans yet. Run your first scan to see results here.</p>
+      <a class="btn-link" href="/">START SCANNING</a>
+    </div>
+  {% endif %}
+</main>
+</body>
+</html>

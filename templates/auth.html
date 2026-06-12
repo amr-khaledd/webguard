@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WebGuard — {% if mode == 'login' %}Sign In{% else %}Register{% endif %}</title>
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --border: #1e2d40;
+    --accent: #00d4aa;
+    --accent2: #0ea5e9;
+    --danger: #ef4444;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --font: 'JetBrains Mono', 'Courier New', monospace;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 40px;
+    width: 100%;
+    max-width: 420px;
+  }
+  .logo {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+  .logo-icon {
+    font-size: 40px;
+    margin-bottom: 8px;
+  }
+  .logo h1 {
+    font-size: 22px;
+    color: var(--accent);
+    letter-spacing: 2px;
+  }
+  .logo p { color: var(--muted); font-size: 12px; margin-top: 4px; }
+  label { display:block; font-size:11px; color:var(--muted); margin-bottom:6px; letter-spacing:1px; }
+  input {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 14px;
+    margin-bottom: 16px;
+    outline: none;
+    transition: border-color .2s;
+  }
+  input:focus { border-color: var(--accent); }
+  button {
+    width: 100%;
+    background: var(--accent);
+    color: #0a0e1a;
+    border: none;
+    border-radius: 8px;
+    padding: 13px;
+    font-family: var(--font);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: opacity .2s;
+  }
+  button:hover { opacity: .85; }
+  .switch {
+    text-align: center;
+    margin-top: 20px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .switch a { color: var(--accent); text-decoration: none; }
+  .msg {
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin-bottom: 16px;
+    display: none;
+  }
+  .msg.error { background: rgba(239,68,68,.15); border: 1px solid var(--danger); color: var(--danger); }
+  .msg.success { background: rgba(0,212,170,.1); border: 1px solid var(--accent); color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">
+    <div class="logo-icon">🛡️</div>
+    <h1>WEBGUARD</h1>
+    <p>Web Vulnerability Scanner</p>
+  </div>
+
+  <div class="msg" id="msg"></div>
+
+  <div>
+    <label>USERNAME</label>
+    <input type="text" id="username" placeholder="your_username" autocomplete="off">
+    <label>PASSWORD</label>
+    <input type="password" id="password" placeholder="••••••••">
+    <button onclick="submit()">
+      {% if mode == 'login' %}SIGN IN{% else %}CREATE ACCOUNT{% endif %}
+    </button>
+  </div>
+
+  <div class="switch">
+    {% if mode == 'login' %}
+      No account? <a href="/register">Register</a>
+    {% else %}
+      Already registered? <a href="/login">Sign in</a>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+const MODE = "{{ mode }}";
+function showMsg(text, type) {
+  const el = document.getElementById("msg");
+  el.textContent = text;
+  el.className = "msg " + type;
+  el.style.display = "block";
+}
+async function submit() {
+  const username = document.getElementById("username").value.trim();
+  const password = document.getElementById("password").value;
+  if (!username || !password) { showMsg("Fill in all fields.", "error"); return; }
+
+  const endpoint = MODE === "login" ? "/login" : "/register";
+  const res = await fetch(endpoint, {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({username, password})
+  });
+  const data = await res.json();
+  if (res.ok) {
+    showMsg(data.message, "success");
+    setTimeout(() => window.location.href = "/", 800);
+  } else {
+    showMsg(data.error, "error");
+  }
+}
+document.addEventListener("keydown", e => { if (e.key === "Enter") submit(); });
+</script>
+</body>
+</html>

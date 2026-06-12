@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WebGuard — Scan Report</title>
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2332;
+    --border: #1e2d40;
+    --accent: #00d4aa;
+    --accent2: #0ea5e9;
+    --danger: #ef4444;
+    --warn: #f59e0b;
+    --info: #8b5cf6;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --font: 'JetBrains Mono', 'Courier New', monospace;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font); min-height: 100vh; }
+
+  nav {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .nav-logo { color: var(--accent); font-size: 16px; font-weight: 700; letter-spacing: 2px; }
+  .nav-right { display: flex; gap: 20px; align-items: center; }
+  .nav-right a { color: var(--muted); text-decoration: none; font-size: 12px; letter-spacing: 1px; transition: color .2s; }
+  .nav-right a:hover { color: var(--accent); }
+  .nav-user { color: var(--accent); font-size: 12px; }
+
+  main { max-width: 900px; margin: 0 auto; padding: 40px 20px; }
+
+  .breadcrumb { font-size: 11px; color: var(--muted); margin-bottom: 24px; }
+  .breadcrumb a { color: var(--muted); text-decoration: none; }
+  .breadcrumb a:hover { color: var(--accent); }
+  .breadcrumb span { color: var(--text); }
+
+  /* Report header */
+  .report-header {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px;
+    margin-bottom: 28px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .report-url { font-size: 15px; color: var(--accent2); word-break: break-all; }
+  .report-meta { font-size: 11px; color: var(--muted); margin-top: 6px; }
+  .big-score {
+    font-size: 52px;
+    font-weight: 700;
+    text-align: center;
+    min-width: 90px;
+  }
+  .score-label { font-size: 11px; color: var(--muted); text-align: center; letter-spacing: 1px; }
+  .score-high { color: var(--accent); }
+  .score-mid  { color: var(--warn); }
+  .score-low  { color: var(--danger); }
+
+  /* Summary grid */
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+  .summary-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+  }
+  .summary-num { font-size: 28px; font-weight: 700; }
+  .summary-label { font-size: 10px; color: var(--muted); letter-spacing: 1px; margin-top: 4px; }
+  .c-critical { color: var(--danger); }
+  .c-high     { color: var(--warn); }
+  .c-medium   { color: var(--accent2); }
+  .c-low      { color: var(--info); }
+
+  /* Findings */
+  .section-title {
+    font-size: 12px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+  .module { margin-bottom: 16px; }
+  .module-header {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px 8px 0 0;
+    padding: 14px 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+  }
+  .module-header:hover { border-color: var(--accent); }
+  .module-title { font-size: 13px; letter-spacing: 1px; }
+  .module-count { font-size: 11px; color: var(--muted); }
+  .finding-list { border: 1px solid var(--border); border-top: none; border-radius: 0 0 8px 8px; }
+  .finding {
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .finding:last-child { border-bottom: none; }
+  .finding-top { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+  .badge {
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    letter-spacing: 1px;
+    font-weight: 700;
+  }
+  .badge-Critical { background: rgba(239,68,68,.15); color: #ef4444; border: 1px solid #ef4444; }
+  .badge-High     { background: rgba(245,158,11,.15); color: #f59e0b; border: 1px solid #f59e0b; }
+  .badge-Medium   { background: rgba(14,165,233,.15); color: #0ea5e9; border: 1px solid #0ea5e9; }
+  .badge-Low      { background: rgba(139,92,246,.15); color: #8b5cf6; border: 1px solid #8b5cf6; }
+  .badge-Info     { background: rgba(100,116,139,.15); color: #64748b; border: 1px solid #64748b; }
+  .finding-type { font-size: 13px; font-weight: 700; }
+  .finding-meta { font-size: 11px; color: var(--muted); margin-bottom: 10px; }
+  .finding-meta span { color: var(--accent); }
+  .lbl { font-size: 10px; color: var(--muted); letter-spacing: 1px; margin-bottom: 4px; }
+  .evidence-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 12px;
+    color: var(--warn);
+    margin-bottom: 10px;
+    word-break: break-all;
+    line-height: 1.5;
+  }
+  .fix-box {
+    background: rgba(0,212,170,.05);
+    border: 1px solid rgba(0,212,170,.2);
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 12px;
+    color: var(--accent);
+    line-height: 1.7;
+    white-space: pre-wrap;
+  }
+  .no-findings {
+    padding: 16px 18px;
+    background: rgba(0,212,170,.05);
+    border: 1px solid var(--border);
+    border-radius: 0 0 8px 8px;
+    color: var(--accent);
+    font-size: 12px;
+  }
+
+  .actions { display: flex; gap: 12px; margin-top: 32px; }
+  .btn {
+    padding: 12px 20px;
+    border-radius: 8px;
+    font-family: var(--font);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    cursor: pointer;
+    border: none;
+    text-decoration: none;
+    display: inline-block;
+  }
+  .btn-primary { background: var(--accent); color: #0a0e1a; }
+  .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--muted); }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">🛡️ WEBGUARD</div>
+  <div class="nav-right">
+    <span class="nav-user">{{ username }}</span>
+    <a href="/">SCANNER</a>
+    <a href="/history">HISTORY</a>
+    <a href="/logout">LOGOUT</a>
+  </div>
+</nav>
+
+<main>
+  <div class="breadcrumb">
+    <a href="/history">History</a> › <span>Scan Report</span>
+  </div>
+
+  <!-- Report Header -->
+  <div class="report-header">
+    <div>
+      <div class="report-url">{{ scan['target_url'] }}</div>
+      <div class="report-meta">Scanned on {{ scan['created_at'][:16].replace('T', ' ') }} UTC · ID: {{ scan['id'][:8] }}...</div>
+    </div>
+    <div>
+      <div class="big-score {% if scan['score'] >= 70 %}score-high{% elif scan['score'] >= 40 %}score-mid{% else %}score-low{% endif %}">
+        {{ scan['score'] }}
+      </div>
+      <div class="score-label">/ 100</div>
+    </div>
+  </div>
+
+  <!-- Severity Summary -->
+  {% set all_findings = [] %}
+  {% for key, findings in results.items() %}
+    {% for f in findings %}
+      {% set _ = all_findings.append(f) %}
+    {% endfor %}
+  {% endfor %}
+
+  {% set critical_count = all_findings | selectattr('severity', 'equalto', 'Critical') | list | length %}
+  {% set high_count     = all_findings | selectattr('severity', 'equalto', 'High')     | list | length %}
+  {% set medium_count   = all_findings | selectattr('severity', 'equalto', 'Medium')   | list | length %}
+  {% set low_count      = all_findings | selectattr('severity', 'equalto', 'Low')      | list | length %}
+
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="summary-num c-critical">{{ critical_count }}</div>
+      <div class="summary-label">CRITICAL</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-num c-high">{{ high_count }}</div>
+      <div class="summary-label">HIGH</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-num c-medium">{{ medium_count }}</div>
+      <div class="summary-label">MEDIUM</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-num c-low">{{ low_count }}</div>
+      <div class="summary-label">LOW</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-num" style="color:var(--text)">{{ all_findings|length }}</div>
+      <div class="summary-label">TOTAL</div>
+    </div>
+  </div>
+
+  <!-- Findings by Module -->
+  <div class="section-title">FINDINGS BY MODULE</div>
+
+  {% set module_meta = {
+    'sqli':      {'label': 'SQL Injection',        'icon': '💉'},
+    'xss':       {'label': 'Cross-Site Scripting',  'icon': '⚡'},
+    'headers':   {'label': 'Security Headers',      'icon': '🔒'},
+    'redirect':  {'label': 'Open Redirect',         'icon': '↪️'},
+    'sensitive': {'label': 'Sensitive Files',        'icon': '📁'}
+  } %}
+
+  {% for key, findings in results.items() %}
+  {% set meta = module_meta.get(key, {'label': key, 'icon': '🔍'}) %}
+  <div class="module">
+    <div class="module-header" onclick="toggle(this)">
+      <span class="module-title">{{ meta.icon }} {{ meta.label }}</span>
+      <span class="module-count">
+        {% if findings|length == 0 %}✓ Clean{% else %}{{ findings|length }} finding{{ 's' if findings|length > 1 }}{% endif %}
+      </span>
+    </div>
+
+    {% if findings|length == 0 %}
+      <div class="no-findings">✓ No issues detected for this check.</div>
+    {% else %}
+      <div class="finding-list">
+        {% for f in findings %}
+        <div class="finding">
+          <div class="finding-top">
+            <span class="badge badge-{{ f.severity }}">{{ f.severity.upper() }}</span>
+            <span class="finding-type">{{ f.type }}</span>
+          </div>
+          {% if f.parameter != 'N/A' %}
+          <div class="finding-meta">Parameter: <span>{{ f.parameter }}</span></div>
+          {% endif %}
+          <div class="lbl">EVIDENCE</div>
+          <div class="evidence-box">{{ f.evidence }}</div>
+          <div class="lbl">HOW TO FIX</div>
+          <div class="fix-box">{{ f.fix }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+
+  <div class="actions">
+    <a href="/" class="btn btn-primary">▶ NEW SCAN</a>
+    <a href="/history" class="btn btn-outline">← BACK TO HISTORY</a>
+  </div>
+</main>
+
+<script>
+function toggle(header) {
+  const list = header.nextElementSibling;
+  if (!list || list.classList.contains("no-findings")) return;
+  list.style.display = list.style.display === "none" || list.style.display === "" ? "block" : "none";
+}
+// open all modules by default
+document.querySelectorAll(".finding-list").forEach(el => el.style.display = "block");
+</script>
+</body>
+</html>
