@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WebGuard — Scanner</title>
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2332;
+    --border: #1e2d40;
+    --accent: #00d4aa;
+    --accent2: #0ea5e9;
+    --danger: #ef4444;
+    --warn: #f59e0b;
+    --info: #8b5cf6;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --font: 'JetBrains Mono', 'Courier New', monospace;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font); min-height: 100vh; }
+
+  /* NAV */
+  nav {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .nav-logo { color: var(--accent); font-size: 16px; font-weight: 700; letter-spacing: 2px; }
+  .nav-right { display: flex; gap: 20px; align-items: center; }
+  .nav-right a { color: var(--muted); text-decoration: none; font-size: 12px; letter-spacing: 1px; transition: color .2s; }
+  .nav-right a:hover { color: var(--accent); }
+  .nav-user { color: var(--accent); font-size: 12px; }
+
+  /* MAIN */
+  main { max-width: 900px; margin: 0 auto; padding: 40px 20px; }
+  .hero { text-align: center; margin-bottom: 40px; }
+  .hero h2 { font-size: 28px; color: var(--accent); letter-spacing: 1px; margin-bottom: 8px; }
+  .hero p { color: var(--muted); font-size: 13px; }
+
+  /* SCAN BOX */
+  .scan-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px;
+    margin-bottom: 32px;
+  }
+  .scan-row { display: flex; gap: 12px; }
+  .url-input {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 14px;
+    outline: none;
+    transition: border-color .2s;
+  }
+  .url-input:focus { border-color: var(--accent); }
+  .scan-btn {
+    background: var(--accent);
+    color: #0a0e1a;
+    border: none;
+    border-radius: 8px;
+    padding: 0 28px;
+    font-family: var(--font);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: opacity .2s;
+    white-space: nowrap;
+  }
+  .scan-btn:hover { opacity: .85; }
+  .scan-btn:disabled { opacity: .4; cursor: default; }
+  .scan-hint { color: var(--muted); font-size: 11px; margin-top: 10px; }
+
+  /* PROGRESS */
+  .progress-bar {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-top: 16px;
+    overflow: hidden;
+    display: none;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    width: 0%;
+    transition: width .4s;
+    animation: progress-pulse 1.5s ease infinite;
+  }
+  @keyframes progress-pulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+
+  /* RESULTS */
+  #results { display: none; }
+  .score-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    margin-bottom: 24px;
+  }
+  .score-num {
+    font-size: 56px;
+    font-weight: 700;
+    min-width: 100px;
+    text-align: center;
+  }
+  .score-info h3 { font-size: 16px; margin-bottom: 4px; }
+  .score-info p { color: var(--muted); font-size: 12px; line-height: 1.6; }
+  .score-high { color: var(--accent); }
+  .score-mid  { color: var(--warn); }
+  .score-low  { color: var(--danger); }
+
+  /* MODULE RESULTS */
+  .module { margin-bottom: 16px; }
+  .module-header {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px 8px 0 0;
+    padding: 14px 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+  }
+  .module-header:hover { border-color: var(--accent); }
+  .module-title { font-size: 13px; letter-spacing: 1px; }
+  .module-count { font-size: 11px; color: var(--muted); }
+  .finding-list {
+    border: 1px solid var(--border);
+    border-top: none;
+    border-radius: 0 0 8px 8px;
+    overflow: hidden;
+    display: none;
+  }
+  .finding {
+    padding: 16px 18px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .finding:last-child { border-bottom: none; }
+  .finding-top { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px; }
+  .badge {
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    letter-spacing: 1px;
+    white-space: nowrap;
+    font-weight: 700;
+  }
+  .badge-Critical { background: rgba(239,68,68,.15); color: #ef4444; border: 1px solid #ef4444; }
+  .badge-High     { background: rgba(245,158,11,.15); color: #f59e0b; border: 1px solid #f59e0b; }
+  .badge-Medium   { background: rgba(14,165,233,.15); color: #0ea5e9; border: 1px solid #0ea5e9; }
+  .badge-Low      { background: rgba(139,92,246,.15); color: #8b5cf6; border: 1px solid #8b5cf6; }
+  .badge-Info     { background: rgba(100,116,139,.15); color: #64748b; border: 1px solid #64748b; }
+  .finding-type { font-size: 13px; font-weight: 700; }
+  .finding-meta { font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+  .finding-meta span { color: var(--accent); }
+  .label { font-size: 10px; color: var(--muted); letter-spacing: 1px; margin-bottom: 4px; }
+  .evidence-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 12px;
+    color: var(--warn);
+    margin-bottom: 8px;
+    word-break: break-all;
+  }
+  .fix-box {
+    background: rgba(0,212,170,.05);
+    border: 1px solid rgba(0,212,170,.2);
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 12px;
+    color: var(--accent);
+    line-height: 1.6;
+    white-space: pre-wrap;
+  }
+  .no-findings {
+    padding: 16px 18px;
+    background: rgba(0,212,170,.05);
+    border: 1px solid var(--border);
+    border-radius: 0 0 8px 8px;
+    color: var(--accent);
+    font-size: 12px;
+  }
+
+  /* STATUS */
+  .status { text-align: center; padding: 20px; color: var(--muted); font-size: 13px; display: none; }
+  .status span { color: var(--accent); animation: blink 1s step-end infinite; }
+  @keyframes blink { 50%{opacity:0} }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">🛡️ WEBGUARD</div>
+  <div class="nav-right">
+    <span class="nav-user">{{ username }}</span>
+    <a href="/history">HISTORY</a>
+    <a href="/logout">LOGOUT</a>
+  </div>
+</nav>
+
+<main>
+  <div class="hero">
+    <h2>WEB VULNERABILITY SCANNER</h2>
+    <p>Scans for SQLi · XSS · Missing Headers · Open Redirects · Sensitive Files</p>
+  </div>
+
+  <div class="scan-box">
+    <div class="scan-row">
+      <input class="url-input" id="url" type="text" placeholder="https://target-website.com" autocomplete="off">
+      <button class="scan-btn" id="scanBtn" onclick="startScan()">▶ SCAN</button>
+    </div>
+    <div class="scan-hint">⚠ Only scan websites you own or have permission to test.</div>
+    <div class="progress-bar" id="progressBar">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+  </div>
+
+  <div class="status" id="status">Scanning<span>...</span> This may take 15–30 seconds</div>
+
+  <div id="results">
+    <div class="score-card" id="scoreCard">
+      <div class="score-num" id="scoreNum">—</div>
+      <div class="score-info">
+        <h3 id="scoreLabel">Security Score</h3>
+        <p id="scoreDesc"></p>
+      </div>
+    </div>
+
+    <div id="moduleResults"></div>
+
+    <div style="text-align:center; margin-top:20px;">
+      <a href="/history" style="color:var(--muted);font-size:12px;text-decoration:none;">
+        → View full scan history
+      </a>
+    </div>
+  </div>
+</main>
+
+<script>
+const MODULES = {
+  sqli:      { label: "SQL Injection",        icon: "💉" },
+  xss:       { label: "Cross-Site Scripting", icon: "⚡" },
+  headers:   { label: "Security Headers",     icon: "🔒" },
+  redirect:  { label: "Open Redirect",        icon: "↪️" },
+  sensitive: { label: "Sensitive Files",      icon: "📁" },
+};
+
+async function startScan() {
+  const url = document.getElementById("url").value.trim();
+  if (!url) return;
+
+  const btn = document.getElementById("scanBtn");
+  btn.disabled = true;
+
+  document.getElementById("results").style.display = "none";
+  document.getElementById("status").style.display = "block";
+  document.getElementById("progressBar").style.display = "block";
+  document.getElementById("progressFill").style.width = "10%";
+
+  // Animate progress while waiting
+  let p = 10;
+  const ticker = setInterval(() => {
+    p = Math.min(p + Math.random() * 8, 85);
+    document.getElementById("progressFill").style.width = p + "%";
+  }, 800);
+
+  try {
+    const res = await fetch("/scan", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({url})
+    });
+    const data = await res.json();
+
+    clearInterval(ticker);
+    document.getElementById("progressFill").style.width = "100%";
+    setTimeout(() => {
+      document.getElementById("progressBar").style.display = "none";
+      document.getElementById("status").style.display = "none";
+      renderResults(data);
+    }, 400);
+
+  } catch(e) {
+    clearInterval(ticker);
+    document.getElementById("status").textContent = "Scan failed. Check your URL.";
+  }
+
+  btn.disabled = false;
+}
+
+function renderResults(data) {
+  const score = data.score;
+  const numEl = document.getElementById("scoreNum");
+  const label = document.getElementById("scoreLabel");
+  const desc  = document.getElementById("scoreDesc");
+
+  numEl.textContent = score;
+  numEl.className = "score-num " + (score >= 70 ? "score-high" : score >= 40 ? "score-mid" : "score-low");
+
+  if (score >= 70) {
+    label.textContent = "Good Security Posture";
+    desc.textContent = "No critical issues found. Review remaining findings and apply fixes.";
+  } else if (score >= 40) {
+    label.textContent = "Moderate Risk";
+    desc.textContent = "Several vulnerabilities detected. Prioritize Critical and High findings.";
+  } else {
+    label.textContent = "High Risk";
+    desc.textContent = "Serious vulnerabilities found. Immediate action required before deployment.";
+  }
+
+  const container = document.getElementById("moduleResults");
+  container.innerHTML = "";
+
+  for (const [key, meta] of Object.entries(MODULES)) {
+    const findings = data.results[key] || [];
+    const div = document.createElement("div");
+    div.className = "module";
+
+    const count = findings.length;
+    div.innerHTML = `
+      <div class="module-header" onclick="toggle(this)">
+        <span class="module-title">${meta.icon} ${meta.label}</span>
+        <span class="module-count">${count === 0 ? "✓ Clean" : count + " finding" + (count>1?"s":"")}</span>
+      </div>
+      ${count === 0
+        ? `<div class="no-findings">✓ No issues detected for this check.</div>`
+        : `<div class="finding-list" id="fl-${key}">
+            ${findings.map(f => `
+              <div class="finding">
+                <div class="finding-top">
+                  <span class="badge badge-${f.severity}">${f.severity.toUpperCase()}</span>
+                  <span class="finding-type">${f.type}</span>
+                </div>
+                ${f.parameter !== "N/A" ? `<div class="finding-meta">Parameter: <span>${f.parameter}</span></div>` : ""}
+                <div class="label">EVIDENCE</div>
+                <div class="evidence-box">${f.evidence}</div>
+                <div class="label">HOW TO FIX</div>
+                <div class="fix-box">${f.fix}</div>
+              </div>
+            `).join("")}
+          </div>`
+      }
+    `;
+    container.appendChild(div);
+  }
+
+  document.getElementById("results").style.display = "block";
+}
+
+function toggle(header) {
+  const list = header.nextElementSibling;
+  if (!list || list.classList.contains("no-findings")) return;
+  list.style.display = list.style.display === "block" ? "none" : "block";
+}
+
+document.getElementById("url").addEventListener("keydown", e => {
+  if (e.key === "Enter") startScan();
+});
+</script>
+</body>
+</html>
